@@ -218,6 +218,7 @@ test('publicMap exposes only client-safe fields with drift flags', () => {
   assert.equal(pub.nodes[0].stale, true)
   assert.equal(pub.nodes[0].status, 'verified')
   assert.equal(pub.nodes[0].source.path, 'src/order.js')
+  assert.equal(pub.nodes[0].source.symbol, 'loadOrder')
   assert.equal(pub.nodes[0].source.lineCount, 12)
   assert.equal(pub.cwd, undefined)
   assert.deepEqual(pub.drift, { staleNodeIds: ['a'], staleFiles: ['src/order.js'] })

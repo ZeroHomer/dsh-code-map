@@ -18,6 +18,7 @@
 ## 图上怎么看
 
 - **节点类型**用左侧色条区分：入口（品牌色）、步骤（灰）、判断（琥珀）、存储（绿）、异步（蓝灰）、外部（红）、结束（灰）。
+- **方法/类名**：节点带了 `symbol` 时，卡片上会在标题下面用等宽字体直接显示方法名或类名（鼠标悬停显示完整名称），说明面板的源码位置里也会列出。
 - **状态**：
   - 右上角绿点 = 已核验源码位置（点「查看源码」能跳到准确行号并高亮）。
   - 琥珀虚线框 +「推断」= AI 推断的步骤，没有源码依据，不能跳转。
@@ -38,7 +39,7 @@
 ## 给 AI 的规则（宿主端自动生效）
 
 - 只在用户问「怎么实现 / 流程 / 调用链 / 状态流转 / 画流程图」等需要理解多步骤实现时用 `show_code_map`；一句话问答不画图。
-- 先读代码再画：每个节点要么带 `source`（相对会话工作目录的 `path`，加 `symbol` 或 `startLine/endLine`），要么省略 `source` 并设 `inferred: true`。
+- 先读代码再画：每个节点要么带 `source`（相对会话工作目录的 `path`，有函数/类/方法名就带上 `symbol`——它会显示在卡片上——并尽量同时给 `startLine/endLine`），要么省略 `source` 并设 `inferred: true`。
 - 宿主严格校验：路径不能越出工作目录、文件必须存在、行号不能越界、只给 `symbol` 时必须在文件里唯一定位到定义；任何一条不过就拒绝创建并列出问题，模型修正后重试。
 - 节点 6–15 个为宜；label ≤ 16 字、detail ≤ 60 字；节点上限与连线上限可配置。
 
@@ -49,7 +50,7 @@
 | `title` | 地图标题（如「订单超时取消」） |
 | `summary` | 一句话说清这个功能做什么 |
 | `kind` | 目前只支持 `flow`（可省略） |
-| `nodes[]` | `id`、`label`、可选 `detail` / `kind`（`entry`/`step`/`decision`/`store`/`async`/`external`/`end`）/ `source`（`path` 必填，`symbol` / `startLine` / `endLine` 可选）/ `inferred` |
+| `nodes[]` | `id`、`label`、可选 `detail` / `kind`（`entry`/`step`/`decision`/`store`/`async`/`external`/`end`）/ `source`（`path` 必填，`symbol` / `startLine` / `endLine` 可选；`symbol` 会显示在节点卡片上）/ `inferred` |
 | `edges[]` | `from`、`to`、可选 `label`、`kind`（`normal`/`error`/`async`） |
 
 返回值：`{ ok, mapId, title, summary, nodes, verified, fileOnly, inferred, edges }`。校验失败时工具报错，返回逐条可修正的问题。
