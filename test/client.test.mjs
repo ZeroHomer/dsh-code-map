@@ -98,7 +98,7 @@ test('layoutFlow wraps layers wider than three nodes into extra rows', () => {
   assert.ok(byId.get('e').pos.y > byId.get('d').pos.y)
 })
 
-test('layoutFlow routes a cycle back around the right side without crashing', () => {
+test('layoutFlow routes a cycle back around a side gutter with rounded corners', () => {
   const nodes = ['a', 'b', 'c'].map((id) => ({ id, label: id }))
   const layout = cm.layoutFlow(nodes, [
     { from: 'a', to: 'b' }, { from: 'b', to: 'c', kind: 'async' }, { from: 'c', to: 'a', label: '重试' },
@@ -106,13 +106,58 @@ test('layoutFlow routes a cycle back around the right side without crashing', ()
   assert.equal(layout.edges.length, 3)
   const retry = layout.edges.find((e) => e.label === '重试')
   assert.equal(retry.back, true)
-  assert.match(retry.d, /C /)
-  assert.ok(retry.labelX > 300)
+  assert.equal(retry.mode, 'detour')
+  assert.match(retry.d, / Q /)
+  assert.ok(retry.labelX >= 0 && retry.labelX <= layout.width)
+  assert.ok(retry.labelY >= 0 && retry.labelY <= layout.height)
   const asyncEdge = layout.edges.find((e) => e.kind === 'async')
   assert.equal(asyncEdge.back, false)
   const byId = new Map(layout.nodes.map((n) => [n.id, n]))
   assert.equal(byId.get('a').pos.row, 0)
   assert.equal(byId.get('c').pos.row, 2)
+})
+
+test('layoutFlow moves a dragged node without shifting others and re-routes edges', () => {
+  const nodes = ['a', 'b', 'c'].map((id) => ({ id, label: id }))
+  const edges = [{ from: 'a', to: 'b' }, { from: 'b', to: 'c', label: '下一步' }]
+  const base = cm.layoutFlow(nodes, edges)
+  const b0 = base.nodes.find((n) => n.id === 'b').pos
+  const a0 = base.nodes.find((n) => n.id === 'a').pos
+  const moved = cm.layoutFlow(nodes, edges, { b: { x: b0.x + 240, y: b0.y + 180 } })
+  const b1 = moved.nodes.find((n) => n.id === 'b').pos
+  assert.equal(b1.x, b0.x + 240)
+  assert.equal(b1.y, b0.y + 180)
+  // other nodes stay put: the canvas never shifts under the pointer while dragging
+  assert.equal(moved.nodes.find((n) => n.id === 'a').pos.x, a0.x)
+  assert.equal(moved.nodes.find((n) => n.id === 'c').pos.y, base.nodes.find((n) => n.id === 'c').pos.y)
+  for (const e of moved.edges) {
+    assert.match(e.d, /^M /)
+    assert.ok(!/NaN/.test(e.d))
+    assert.ok(e.labelX >= 0 && e.labelX <= moved.width)
+    assert.ok(e.labelY >= 0 && e.labelY <= moved.height)
+  }
+  assert.ok(moved.edges.some((e) => e.mode !== 'direct'))
+  for (const n of moved.nodes) {
+    assert.ok(n.pos.x >= 0 && n.pos.x + moved.nodeW <= moved.width)
+    assert.ok(n.pos.y >= 0 && n.pos.y + moved.nodeH <= moved.height)
+  }
+})
+
+test('roundedPath turns axis-aligned waypoints into a smooth path', () => {
+  const d = cm.roundedPath([{ x: 0, y: 0 }, { x: 0, y: 50 }, { x: 80, y: 50 }], 10)
+  assert.equal(d, 'M 0 0 L 0 40 Q 0 50 10 50 L 80 50')
+})
+
+test('layoutFlow gives every detour edge its own lane', () => {
+  const nodes = ['a', 'k', 's', 'w', 't', 'r'].map((id) => ({ id, label: id }))
+  const layout = cm.layoutFlow(nodes, [
+    { from: 'a', to: 't' }, { from: 'k', to: 't' }, { from: 's', to: 'r' }, { from: 'w', to: 'r' }, { from: 't', to: 'r' },
+  ])
+  const detours = layout.edges.filter((e) => e.mode === 'detour')
+  assert.ok(detours.length >= 2, 'expected detours, got ' + layout.edges.map((e) => e.mode).join(','))
+  // paths differ (separate lanes), and none contains NaN
+  assert.equal(new Set(detours.map((e) => e.d)).size, detours.length)
+  for (const e of detours) assert.ok(!/NaN/.test(e.d))
 })
 
 test('layoutFlow ignores unknown endpoints and self loops', () => {
