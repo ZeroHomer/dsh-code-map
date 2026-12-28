@@ -85,6 +85,40 @@ test('normalizeArgs reports every structural problem at once', () => {
   })
 })
 
+test('normalizeArgs rejects crowded graphs: fan-out, fan-in and too many edges', () => {
+  const mk = (ids) => ids.map((id) => ({ id, label: id, inferred: true }))
+  // a → b, c, d and b → c, d : node a has 3 outgoing edges (5 edges / 4 nodes is under the edge cap)
+  assert.throws(() => normalizeArgs({
+    title: 't', summary: 's', nodes: mk(['a', 'b', 'c', 'd']),
+    edges: [{ from: 'a', to: 'b' }, { from: 'a', to: 'c' }, { from: 'a', to: 'd' }, { from: 'b', to: 'c' }, { from: 'b', to: 'd' }],
+  }), (err) => /节点 a（a）有 3 条出边（最多 2 条）/.test(err.message) && err.problems.some((p) => /出边（最多 2 条）/.test(p)))
+  // b, c, d all feed a : 3 incoming edges on a
+  assert.throws(() => normalizeArgs({
+    title: 't', summary: 's', nodes: mk(['a', 'b', 'c', 'd']),
+    edges: [{ from: 'b', to: 'a' }, { from: 'c', to: 'a' }, { from: 'd', to: 'a' }],
+  }), /节点 a（a）有 3 条入边（最多 2 条）/)
+  // 3 nodes allow at most 5 edges; every pair gets both directions (degrees stay at 2)
+  assert.throws(() => normalizeArgs({
+    title: 't', summary: 's', nodes: mk(['a', 'b', 'c']),
+    edges: [
+      { from: 'a', to: 'b' }, { from: 'b', to: 'a', label: 'x' }, { from: 'a', to: 'c' },
+      { from: 'c', to: 'a', label: 'y' }, { from: 'b', to: 'c' }, { from: 'c', to: 'b', label: 'z' },
+    ],
+  }), /连线太多（6 条，3 个节点最多 5 条）/)
+})
+
+test('normalizeArgs accepts a clean chain with one branch and one back edge', () => {
+  const args = normalizeArgs({
+    title: '主链', summary: '带一个分支和一条回边',
+    nodes: ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, label: id, inferred: true })),
+    edges: [
+      { from: 'a', to: 'b' }, { from: 'b', to: 'c' }, { from: 'c', to: 'd', label: '成功' },
+      { from: 'c', to: 'e', label: '失败', kind: 'error' }, { from: 'd', to: 'b', label: '重试' },
+    ],
+  })
+  assert.equal(args.edges.length, 5) // 5 nodes allow up to 7; in/out degrees stay within 2
+})
+
 test('normalizeArgs rejects too many nodes / edges and bad kinds', () => {
   const many = Array.from({ length: LIMITS.maxNodes + 1 }, (_, i) => ({ id: 'n' + i, label: 'x', inferred: true }))
   assert.throws(() => normalizeArgs({ title: 't', summary: 's', nodes: many, edges: [] }), /最多 18 个/)
