@@ -1,0 +1,9 @@
+# dsh-code-map（代码地图）bundle patch
+#
+# 单个宿主插件行：show_code_map 工具（参数校验 + 源码核对 + 本地持久化）、
+# 系统提示词段落、/api/dsh-code-map/* 回环 REST 路由。
+# 客户端 half（lib/client.js）由 package.json 的 dsh.client 声明自动加载，
+# 注册右侧「代码地图」「源码」两种页签、会话标题栏按钮和输入框上方的小徽标。
+- insert:
+    - id: code-map
+      name: dsh-code-map

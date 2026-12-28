@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Code map",
+    "description": "Ask how a feature is implemented and get a clickable flow map in the right sidebar. Every node is validated against real source positions; clicking a node opens the file at the highlighted lines. Maps flag themselves as stale when the source changes.",
+    "detail": "docs/DETAIL.md"
+  }
+}
