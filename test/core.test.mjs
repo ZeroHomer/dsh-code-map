@@ -307,7 +307,7 @@ test('renderDesignMarkdown writes a Mermaid flowchart and a status list', () => 
   const map = {
     mode: 'design', title: '新流程', summary: '一句话', createdAt: 1700000000000,
     nodes: [
-      { id: 'a', label: '开始 "一"', kind: 'entry', status: 'design', source: null, detail: '说明' },
+      { id: 'a', label: '开始 "一"', kind: 'entry', status: 'design', source: null, detail: '说明', file: 'src/flow.js', symbol: 'startFlow', signature: 'startFlow(): void', spec: ['第一点', '第二点'] },
       { id: 'b', label: '判断', kind: 'decision', status: 'verified', source: { path: 'src/a.js', symbol: 'decide', startLine: 3, endLine: 9 }, detail: '' },
     ],
     edges: [{ from: 'a', to: 'b', label: '下一步', kind: 'normal' }],
@@ -318,6 +318,42 @@ test('renderDesignMarkdown writes a Mermaid flowchart and a status list', () => 
   assert.match(md, /n1\["开始 '一'"\]/)
   assert.match(md, /n2\{"判断"\}/)
   assert.match(md, /n1 -->\|下一步\| n2/)
-  assert.match(md, /1\. \*\*开始 "一"\*\*（待实现；尚未实现）：说明/)
-  assert.match(md, /2\. \*\*判断\*\*（已核验；`src\/a\.js:3-9` · `decide`）/)
+  assert.match(md, /1\. \*\*开始 "一"\*\*（待实现；计划文件 `src\/flow\.js`；`startFlow`；签名 `startFlow\(\): void`）：说明/)
+  assert.match(md, /   - 第一点/)
+  assert.match(md, /   - 第二点/)
+  assert.match(md, /2\. \*\*判断\*\*（已核验；`src\/a\.js:3-9`；`decide`）/)
+})
+
+test('design nodes keep planned symbol, file, signature and spec details', () => {
+  const cwd = path.resolve('D:/workspace/demo')
+  const io = fakeIo({ 'D:/workspace/demo/src/order.js': SAMPLE })
+  const map = buildMap({
+    mode: 'design', title: 't', summary: 's',
+    nodes: [
+      { id: 'a', label: 'A', symbol: 'formatReadout', file: 'src\\readout.ts', signature: 'formatReadout(view): string', spec: ['角度 1 位小数', '缩放百分比'], detail: 'd' },
+      { id: 'b', label: 'B', source: { path: 'src/order.js' }, symbol: 'loadOrder', signature: 'loadOrder(id): Order', spec: ['只读查询'] },
+    ],
+    edges: [{ from: 'a', to: 'b' }],
+  }, { cwd, id: 'cm_d', now: 1 }, io)
+  const a = map.nodes[0]
+  const b = map.nodes[1]
+  assert.equal(a.status, 'design')
+  assert.equal(a.symbol, 'formatReadout')
+  assert.equal(a.file, 'src/readout.ts')
+  assert.equal(a.signature, 'formatReadout(view): string')
+  assert.deepEqual(a.spec, ['角度 1 位小数', '缩放百分比'])
+  // top-level symbol on a sourced node becomes its source symbol and resolves the lines
+  assert.equal(b.status, 'verified')
+  assert.equal(b.source.symbol, 'loadOrder')
+  assert.deepEqual([b.source.startLine, b.source.endLine], [2, 8])
+  assert.equal(b.signature, 'loadOrder(id): Order')
+  assert.deepEqual(b.spec, ['只读查询'])
+  const pub = publicMap(map, { staleNodeIds: [], staleFiles: [] })
+  assert.equal(pub.nodes[0].file, 'src/readout.ts')
+  assert.equal(pub.nodes[0].symbol, 'formatReadout')
+  assert.equal(pub.nodes[0].signature, 'formatReadout(view): string')
+  assert.deepEqual(pub.nodes[0].spec, ['角度 1 位小数', '缩放百分比'])
+  // bad planned paths and oversized spec lists are rejected with clear problems
+  assert.throws(() => normalizeArgs({ title: 't', summary: 's', nodes: [{ id: 'a', label: 'A', file: '../outside.ts', inferred: true }], edges: [] }, undefined, 'design'), /file 必须是相对工作目录/)
+  assert.throws(() => normalizeArgs({ title: 't', summary: 's', nodes: [{ id: 'a', label: 'A', inferred: true, spec: ['1', '2', '3', '4', '5', '6', '7'] }], edges: [] }), /spec 最多 6 条/)
 })

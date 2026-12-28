@@ -19,8 +19,14 @@
 
 还没写代码、只想先把方案或流程定下来时，对 AI 说「画个设计图：……（还没写代码）」或「先设计一下 XXX 的流程」，AI 会以 `mode:"design"` 调用 `show_code_map`：
 
-- 节点可以不带源码：卡片底部显示「待实现」，说明面板写「设计节点 · 待实现」，**不是**琥珀色的「推断」，也不能点击跳转；
-- 已经有可复用代码的步骤仍可挂 `source`，照常核验并可点击查看源码；
+- 节点可以不带源码：卡片底部显示「待实现」（右上角有「待实现」标记），说明面板写「设计节点 · 待实现」，**不是**琥珀色的「推断」，也不能点击跳转；
+- 每个节点可以写清实现细节，让设计能直接落地：
+  - `symbol`：计划函数 / 类名（如 `formatReadout`），直接显示在卡片上；
+  - `file`：计划落在哪个文件（相对工作目录，如 `src/readout.ts`，文件还不存在也可以），显示在卡片底部；
+  - `signature`：函数签名 / 接口（如 `formatReadout(view): string`），显示在说明面板的「计划实现」和设计文档里；
+  - `spec`：实现要点 / 验收点（字符串数组，最多 6 条），显示在说明面板和设计文档的步骤列表下；
+  - `detail` 仍是一句话概述；
+- 已经有可复用代码的步骤仍可挂 `source`，照常核验并可点击查看源码；`signature` / `spec` 对代码节点同样适用；
 - 设计图除了存进当前会话（历史、拖拽、缩放、聚焦都一样用），还会写进你的工程：`<工作目录>/docs/code-map/<标题>.md`（Mermaid 流程图 + 步骤清单，GitHub/GitLab 可直接渲染）和同名 `.json`（完整地图数据）。同名设计再次提交会覆盖更新这两个文件，随 Git 提交即可跨会话查看；
 - 实现完成后，让 AI 再用 `mode:"design"` 提交一次并给节点补上 `source`，同一份设计文档会被更新，带源码的节点就能点开跳转了；标题旁徽章仍显示「设计图」。
 
@@ -63,6 +69,10 @@
 | `kind` | 目前只支持 `flow`（可省略） |
 | `mode` | 可选：`code`（默认，读现有代码）；`design`（事前设计：节点可无 `source`，自动写入工作目录 `docs/code-map/<标题>.md` + `.json`） |
 | `nodes[]` | `id`、`label`、可选 `detail` / `kind`（`entry`/`step`/`decision`/`store`/`async`/`external`/`end`）/ `source`（`path` 必填，`symbol` / `startLine` / `endLine` 可选；`symbol` 会显示在节点卡片上）/ `inferred` |
+| `nodes[].symbol` | 可选：函数/类名（显示在卡片上）；设计节点填计划函数/类名；有 `source` 时也可写在 `source.symbol` |
+| `nodes[].file` | 可选（设计）：计划文件路径，如 `src/readout.ts`，显示在卡片底部 |
+| `nodes[].signature` | 可选：函数签名/接口说明，显示在说明面板和设计文档里 |
+| `nodes[].spec` | 可选：实现要点/验收点数组（最多 6 条，每条 ≤120 字），显示在说明面板和设计文档里 |
 | `edges[]` | `from`、`to`、可选 `label`、`kind`（`normal`/`error`/`async`） |
 
 返回值：`{ ok, mapId, title, summary, nodes, verified, fileOnly, inferred, edges }`。校验失败时工具报错，返回逐条可修正的问题。

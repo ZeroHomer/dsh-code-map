@@ -204,7 +204,7 @@ test('design maps are saved under the workspace docs/code-map as markdown + json
       nodes: [
         { id: 'a', label: '接收订单', kind: 'entry', detail: '新入口' },
         { id: 'b', label: '复用现有取消逻辑', source: { path: 'src/order.js', symbol: 'loadOrder' } },
-        { id: 'c', label: '写审计日志', kind: 'async' },
+        { id: 'c', label: '写审计日志', kind: 'async', symbol: 'writeAuditLog', file: 'src/audit.js', signature: 'writeAuditLog(orderId): void', spec: ['异步写入', '失败只记录不抛出'] },
       ],
       edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }],
     }
@@ -226,9 +226,15 @@ test('design maps are saved under the workspace docs/code-map as markdown + json
     assert.match(md, /flowchart TD/)
     assert.match(md, /待实现/)
     assert.match(md, /`src\/order\.js:2-8`/)
+    assert.match(md, /计划文件 `src\/audit\.js`；`writeAuditLog`；签名 `writeAuditLog\(orderId\): void`/)
+    assert.match(md, /   - 异步写入/)
     const saved = JSON.parse(fs.readFileSync(jsonFile, 'utf8'))
     assert.equal(saved.mode, 'design')
     assert.equal(saved.nodes[0].status, 'design')
+    assert.equal(saved.nodes[2].symbol, 'writeAuditLog')
+    assert.equal(saved.nodes[2].file, 'src/audit.js')
+    assert.equal(saved.nodes[2].signature, 'writeAuditLog(orderId): void')
+    assert.deepEqual(saved.nodes[2].spec, ['异步写入', '失败只记录不抛出'])
     const state = await callRoute(captured.routes, '/state', { sessionId: 'sess-design' })
     assert.equal(state.body.activeMap.mode, 'design')
     assert.equal(state.body.activeMap.nodes[0].status, 'design')
