@@ -7,6 +7,7 @@
 ## 特性
 
 - **对话驱动**：模型调用 `show_code_map` 提交图数据；右侧自动打开「代码地图」页签，聊天里只留一句回执。
+- **事前设计（设计图）**：`show_code_map` 支持 `mode:"design"`——还没写代码也能画：节点可省略 `source`（显示为「待实现」而不是琥珀色「推断」），已有代码可复用照常挂 `source`。设计图会额外写进工作目录 `docs/code-map/<标题>.md`（Mermaid 流程图 + 步骤清单）和同名 `.json`，随 Git 提交；实现后补上 `source` 再提交一次即可更新同一份设计文档，带源码的节点直接可点。
 - **对回真实源码**：宿主严格校验每个节点的 `path`、`symbol` 或 `startLine/endLine`——越界路径、不存在的文件、越界行号、找不到的符号都会被拒绝并返回逐条问题让模型修正；没有源码依据的步骤必须显式标 `inferred:true`（图上显示为琥珀虚线框，不可跳转）。带 `symbol` 的节点会在卡片上直接显示方法名/类名。
 - **点击即达**：点节点 → 说明面板（做什么、源码位置、验证状态、上游/下游）→「查看源码」→ 只读代码页，行号 + 轻量语法着色，目标行高亮并自动滚动居中，页头「返回地图」。
 - **防过期**：生成时记录每个文件的 SHA-1；之后每次打开/轮询都会比对，变了就提示「N 个节点的位置可能已过期」，节点标「已变动」。
@@ -58,7 +59,7 @@ icon.svg        插件图标
 
 ### 工具：`show_code_map`
 
-参数：`title`、`summary`、`nodes[]`（`id`、`label`、`detail?`、`kind?`、`source?`、`inferred?`）、`edges[]`（`from`、`to`、`label?`、`kind?`）。
+参数：`title`、`summary`、`nodes[]`（`id`、`label`、`detail?`、`kind?`、`source?`、`inferred?`）、`edges[]`（`from`、`to`、`label?`、`kind?`）、`mode?`（`code` 默认=读现有代码；`design`=事前设计：节点可无 `source`，自动写入 `docs/code-map/<标题>.{md,json}`）。
 
 `source`：`{ path, symbol?, startLine?, endLine? }`，`path` 是相对当前会话工作目录的路径。`symbol`（函数/类/方法名）会直接显示在节点卡片上，只给 `symbol` 时宿主会在文件里定位它。没写 `source` 的节点必须设 `inferred: true`。
 
@@ -74,6 +75,8 @@ icon.svg        插件图标
 ### 数据
 
 `DSH_HOME/code-map/sessions/<sessionId>.json`：`{ version, sessionId, activeMapId, maps: [...] }`，每个会话保留最近 `maxHistory` 张。
+
+`mode:"design"` 的设计图另外写到工作目录的 `docs/code-map/<标题>.md`（Mermaid + 步骤说明）和 `docs/code-map/<标题>.json`（完整地图数据）；同名设计再次提交会覆盖这两个文件。
 
 ## 配置
 

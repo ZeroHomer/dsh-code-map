@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import path from 'node:path'
 import {
   LIMITS, normalizeArgs, resolveWithin, hashText, findSymbolRange, buildMap, computeDrift, publicMap, metaOf, countNodes,
+  designSlug, renderDesignMarkdown,
 } from '../lib/core.js'
 
 const SAMPLE = [
@@ -182,7 +183,7 @@ test('buildMap resolves lines, symbol, file-only and inferred nodes', () => {
   assert.equal(map.nodes[2].source.startLine, null)
   assert.equal(map.nodes[3].status, 'inferred')
   assert.equal(map.nodes[3].source, null)
-  assert.deepEqual(countNodes(map), { total: 4, verified: 2, file: 1, inferred: 1 })
+  assert.deepEqual(countNodes(map), { total: 4, verified: 2, file: 1, inferred: 1, design: 0 })
 })
 
 test('buildMap aggregates grounding problems instead of producing broken links', () => {
@@ -256,6 +257,67 @@ test('publicMap exposes only client-safe fields with drift flags', () => {
   assert.equal(pub.nodes[0].source.lineCount, 12)
   assert.equal(pub.cwd, undefined)
   assert.deepEqual(pub.drift, { staleNodeIds: ['a'], staleFiles: ['src/order.js'] })
-  assert.deepEqual(pub.counts, { total: 1, verified: 1, file: 0, inferred: 0 })
-  assert.deepEqual(metaOf(map), { id: 'cm_p', title: 'T', summary: 'S', createdAt: 123, nodeCount: 1, edgeCount: 0 })
+  assert.deepEqual(pub.counts, { total: 1, verified: 1, file: 0, inferred: 0, design: 0 })
+  assert.equal(pub.mode, 'code')
+  assert.deepEqual(metaOf(map), { id: 'cm_p', title: 'T', summary: 'S', createdAt: 123, nodeCount: 1, edgeCount: 0, mode: 'code' })
+})
+
+test('buildMap design mode allows nodes without source and labels them as planned', () => {
+  const cwd = path.resolve('D:/workspace/demo')
+  const io = fakeIo({ 'D:/workspace/demo/src/order.js': SAMPLE })
+  const map = buildMap({
+    title: '超时取消 v2', summary: '设计新流程', mode: 'design',
+    nodes: [
+      { id: 'a', label: '接收订单', detail: '新接口' },
+      { id: 'b', label: '复用现有取消逻辑', source: { path: 'src/order.js', symbol: 'loadOrder' } },
+      { id: 'c', label: '写审计日志', kind: 'async' },
+    ],
+    edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }],
+  }, { cwd, id: 'cm_design', now: 1700000000000 }, io)
+  assert.equal(map.mode, 'design')
+  assert.equal(map.nodes[0].status, 'design')
+  assert.equal(map.nodes[0].inferred, false)
+  assert.equal(map.nodes[0].source, null)
+  assert.equal(map.nodes[1].status, 'verified')
+  assert.equal(map.nodes[2].status, 'design')
+  assert.deepEqual(countNodes(map), { total: 3, verified: 1, file: 0, inferred: 0, design: 2 })
+  assert.deepEqual(computeDrift(map, io), { staleNodeIds: [], staleFiles: [] })
+  const pub = publicMap(map, { staleNodeIds: [], staleFiles: [] })
+  assert.equal(pub.mode, 'design')
+  assert.equal(pub.nodes[0].status, 'design')
+  assert.equal(metaOf(map).mode, 'design')
+})
+
+test('buildMap rejects unknown mode and keeps code mode strict about missing sources', () => {
+  const cwd = path.resolve('D:/workspace/demo')
+  const io = fakeIo({})
+  assert.throws(() => buildMap({ title: 't', summary: 's', mode: 'sketch', nodes: [{ id: 'a', label: 'a', inferred: true }], edges: [] }, { cwd }, io), /mode 只能是/)
+  assert.throws(() => buildMap({ title: 't', summary: 's', nodes: [{ id: 'a', label: 'a' }], edges: [] }, { cwd }, io), /没有 source/)
+})
+
+test('designSlug produces safe, stable file names', () => {
+  assert.equal(designSlug('订单超时取消'), '订单超时取消')
+  assert.equal(designSlug('  超时/取消: v2?  '), '超时-取消-v2')
+  assert.equal(designSlug('CON'), 'design-CON')
+  assert.equal(designSlug(''), 'design-map')
+  assert.equal(designSlug('a'.repeat(80)).length, 60)
+})
+
+test('renderDesignMarkdown writes a Mermaid flowchart and a status list', () => {
+  const map = {
+    mode: 'design', title: '新流程', summary: '一句话', createdAt: 1700000000000,
+    nodes: [
+      { id: 'a', label: '开始 "一"', kind: 'entry', status: 'design', source: null, detail: '说明' },
+      { id: 'b', label: '判断', kind: 'decision', status: 'verified', source: { path: 'src/a.js', symbol: 'decide', startLine: 3, endLine: 9 }, detail: '' },
+    ],
+    edges: [{ from: 'a', to: 'b', label: '下一步', kind: 'normal' }],
+  }
+  const md = renderDesignMarkdown(map)
+  assert.match(md, /^# 新流程/m)
+  assert.match(md, /flowchart TD/)
+  assert.match(md, /n1\["开始 '一'"\]/)
+  assert.match(md, /n2\{"判断"\}/)
+  assert.match(md, /n1 -->\|下一步\| n2/)
+  assert.match(md, /1\. \*\*开始 "一"\*\*（待实现；尚未实现）：说明/)
+  assert.match(md, /2\. \*\*判断\*\*（已核验；`src\/a\.js:3-9` · `decide`）/)
 })

@@ -189,6 +189,78 @@ test('host state survives a plugin reload (maps reload from disk)', async () => 
   }
 })
 
+test('design maps are saved under the workspace docs/code-map as markdown + json', async () => {
+  const env = setup()
+  const prevHome = process.env.DSH_HOME
+  try {
+    const { apply } = await import('../lib/index.js')
+    const { ctx, captured } = makeCtx()
+    apply(ctx, {})
+    const tool = captured.tools[0]
+    assert.deepEqual(tool.parameters.properties.mode.enum, ['code', 'design'])
+    const exec = { agent: { session: { id: 'sess-design', header: { cwd: env.work } } } }
+    const args = {
+      mode: 'design', title: '订单超时取消 v2', summary: '先设计再实现',
+      nodes: [
+        { id: 'a', label: '接收订单', kind: 'entry', detail: '新入口' },
+        { id: 'b', label: '复用现有取消逻辑', source: { path: 'src/order.js', symbol: 'loadOrder' } },
+        { id: 'c', label: '写审计日志', kind: 'async' },
+      ],
+      edges: [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }],
+    }
+    const r = await tool.execute(args, exec)
+    assert.equal(r.ok, true)
+    assert.equal(r.mode, 'design')
+    assert.equal(r.nodes, 3)
+    assert.equal(r.verified, 1)
+    assert.equal(r.planned, 2)
+    assert.equal(r.repoWarning, '')
+    assert.equal(r.repoDoc, 'docs/code-map/订单超时取消-v2.md')
+    assert.equal(r.repoJson, 'docs/code-map/订单超时取消-v2.json')
+    const dir = path.join(env.work, 'docs', 'code-map')
+    const mdFile = path.join(dir, '订单超时取消-v2.md')
+    const jsonFile = path.join(dir, '订单超时取消-v2.json')
+    assert.ok(fs.existsSync(mdFile))
+    assert.ok(fs.existsSync(jsonFile))
+    const md = fs.readFileSync(mdFile, 'utf8')
+    assert.match(md, /flowchart TD/)
+    assert.match(md, /待实现/)
+    assert.match(md, /`src\/order\.js:2-8`/)
+    const saved = JSON.parse(fs.readFileSync(jsonFile, 'utf8'))
+    assert.equal(saved.mode, 'design')
+    assert.equal(saved.nodes[0].status, 'design')
+    const state = await callRoute(captured.routes, '/state', { sessionId: 'sess-design' })
+    assert.equal(state.body.activeMap.mode, 'design')
+    assert.equal(state.body.activeMap.nodes[0].status, 'design')
+    assert.equal(state.body.activeMap.counts.design, 2)
+
+    // implementing a step and re-submitting the design updates the same files (same slug, no duplicates)
+    const r2 = await tool.execute({
+      ...args,
+      nodes: args.nodes.map((n) => n.id === 'a' ? { ...n, source: { path: 'src/order.js', startLine: 1, endLine: 2 } } : n),
+    }, exec)
+    assert.equal(r2.repoDoc, r.repoDoc)
+    assert.equal(r2.planned, 1)
+    assert.equal(r2.verified, 2)
+    assert.equal(fs.readdirSync(dir).length, 2)
+    const saved2 = JSON.parse(fs.readFileSync(jsonFile, 'utf8'))
+    assert.equal(saved2.nodes[0].status, 'verified')
+
+    // code-mode maps never write into the workspace docs
+    const r3 = await tool.execute({
+      title: '普通代码地图', summary: '只读代码',
+      nodes: [{ id: 'x', label: '入口', source: { path: 'src/order.js', startLine: 2 } }], edges: [],
+    }, exec)
+    assert.equal(r3.mode, 'code')
+    assert.equal(r3.repoDoc, '')
+    assert.equal(fs.readdirSync(dir).length, 2)
+  } finally {
+    if (prevHome === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = prevHome
+    try { fs.rmSync(env.base, { recursive: true, force: true }) } catch { /* ignore */ }
+  }
+})
+
 test('node schema in manifest stays in sync with the tool limits', async () => {
   const { LIMITS } = await import('../lib/core.js')
   const { apply } = await import('../lib/index.js')
