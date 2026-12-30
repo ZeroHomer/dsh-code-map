@@ -1,0 +1,119 @@
+{
+  "type": "usecase",
+  "title": "用对话读懂与设计系统",
+  "summary": "开发者与 AI 助手围绕设计图完成的提问、读图、跳源码和方案沉淀。",
+  "nodes": [
+    {
+      "id": "dev",
+      "label": "开发者",
+      "kind": "actor",
+      "detail": "想快速读懂实现或先敲定方案的 vibe coder。"
+    },
+    {
+      "id": "ai",
+      "label": "AI 助手",
+      "kind": "actor",
+      "detail": "读代码、选图种、填细节并调用工具。"
+    },
+    {
+      "id": "ask",
+      "label": "用自然语言提问",
+      "kind": "usecase",
+      "detail": "不选模板，不填表单，直接问实现或设计。",
+      "group": "system"
+    },
+    {
+      "id": "generate",
+      "label": "生成或更新设计图",
+      "kind": "usecase",
+      "detail": "按问题选九种图种之一，并写出文档。",
+      "group": "system"
+    },
+    {
+      "id": "inspect",
+      "label": "查看元素细节",
+      "kind": "usecase",
+      "detail": "看职责、成员、签名、源码位置和代码片段。",
+      "group": "system"
+    },
+    {
+      "id": "jump",
+      "label": "跳转真实源码",
+      "kind": "usecase",
+      "detail": "在只读源码页定位并高亮目标行。",
+      "group": "system"
+    },
+    {
+      "id": "doc",
+      "label": "沉淀设计文档",
+      "kind": "usecase",
+      "detail": "自动写 docs/code-map/ 下的 Markdown 和 JSON。",
+      "group": "system"
+    },
+    {
+      "id": "stale",
+      "label": "发现源码已变动",
+      "kind": "usecase",
+      "detail": "打开或轮询时比对文件哈希，提示过期元素。",
+      "group": "system"
+    }
+  ],
+  "groups": [
+    {
+      "id": "system",
+      "label": "dsh-code-map 设计图",
+      "kind": "system",
+      "description": "插件提供的系统边界。"
+    }
+  ],
+  "edges": [
+    {
+      "from": "dev",
+      "to": "ask",
+      "label": "发起",
+      "relation": "association"
+    },
+    {
+      "from": "ai",
+      "to": "generate",
+      "label": "执行",
+      "relation": "association"
+    },
+    {
+      "from": "ask",
+      "to": "generate",
+      "relation": "include",
+      "label": "包含"
+    },
+    {
+      "from": "generate",
+      "to": "doc",
+      "relation": "include",
+      "label": "总是"
+    },
+    {
+      "from": "generate",
+      "to": "inspect",
+      "relation": "extend",
+      "label": "可选"
+    },
+    {
+      "from": "dev",
+      "to": "inspect",
+      "relation": "association",
+      "label": "点开元素"
+    },
+    {
+      "from": "dev",
+      "to": "jump",
+      "relation": "association",
+      "label": "读源码"
+    },
+    {
+      "from": "inspect",
+      "to": "stale",
+      "relation": "extend",
+      "label": "文件变化时"
+    }
+  ]
+}

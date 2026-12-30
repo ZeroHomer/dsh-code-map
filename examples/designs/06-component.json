@@ -1,0 +1,139 @@
+{
+  "type": "component",
+  "title": "dsh-code-map 组件与依赖",
+  "summary": "插件在 DSH 宿主和浏览器端之间的模块划分、依赖方向与数据落点。",
+  "nodes": [
+    {
+      "id": "dsh",
+      "label": "DSH Desktop",
+      "kind": "external",
+      "stereotype": "宿主平台",
+      "detail": "提供插件生命周期、工具、系统提示词和右侧栏插槽。",
+      "technology": "Electron"
+    },
+    {
+      "id": "host",
+      "label": "插件宿主",
+      "kind": "service",
+      "detail": "注册 show_code_map、系统提示词段落与回环 REST 路由。",
+      "source": {
+        "path": "lib/index.js",
+        "symbol": "apply"
+      },
+      "group": "hostSide"
+    },
+    {
+      "id": "core",
+      "label": "核心模型",
+      "kind": "module",
+      "detail": "校验、源码核对、公开视图、过期检测与 Markdown 导出，不依赖 DSH。",
+      "source": {
+        "path": "lib/core.js",
+        "symbol": "buildMap"
+      },
+      "group": "hostSide"
+    },
+    {
+      "id": "store",
+      "label": "会话存储",
+      "kind": "database",
+      "detail": "DSH_HOME/code-map/sessions/<sessionId>.json",
+      "technology": "JSON 文件",
+      "group": "hostSide"
+    },
+    {
+      "id": "docs",
+      "label": "设计文档",
+      "kind": "database",
+      "detail": "<cwd>/docs/code-map/<slug>.dshmap.json 与 .md，随代码提交。",
+      "technology": "Markdown + JSON",
+      "group": "hostSide"
+    },
+    {
+      "id": "client",
+      "label": "浏览器客户端",
+      "kind": "module",
+      "detail": "右侧设计图页、源码页、输入框徽标和标题栏入口。",
+      "source": {
+        "path": "lib/client.js",
+        "symbol": "apply"
+      }
+    },
+    {
+      "id": "canvas",
+      "label": "设计图画布",
+      "kind": "component",
+      "detail": "九种图的布局、绘制、拖拽、缩放与选中聚焦。",
+      "source": {
+        "path": "lib/client.js",
+        "symbol": "MapPanel"
+      }
+    },
+    {
+      "id": "source",
+      "label": "源码阅读页",
+      "kind": "component",
+      "detail": "只读代码、行号、语法着色、目标行高亮和返回按钮。",
+      "source": {
+        "path": "lib/client.js",
+        "symbol": "CodePanel"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "id": "hostSide",
+      "label": "Host 进程",
+      "kind": "layer",
+      "description": "Node 侧：工具、REST、文件系统。"
+    }
+  ],
+  "edges": [
+    {
+      "from": "dsh",
+      "to": "host",
+      "label": "加载 bundle",
+      "relation": "dependency"
+    },
+    {
+      "from": "host",
+      "to": "core",
+      "label": "调用",
+      "relation": "dependency"
+    },
+    {
+      "from": "host",
+      "to": "store",
+      "label": "读写会话 JSON"
+    },
+    {
+      "from": "host",
+      "to": "docs",
+      "label": "写入设计文档"
+    },
+    {
+      "from": "host",
+      "to": "client",
+      "label": "回环 REST",
+      "relation": "dependency",
+      "detail": "GET /state 与 /file，仅监听 127.0.0.1。"
+    },
+    {
+      "from": "client",
+      "to": "canvas",
+      "label": "渲染与交互",
+      "relation": "dependency"
+    },
+    {
+      "from": "client",
+      "to": "source",
+      "label": "点源码跳转",
+      "relation": "dependency"
+    },
+    {
+      "from": "dsh",
+      "to": "client",
+      "label": "注入插槽与主题"
+    }
+  ]
+}

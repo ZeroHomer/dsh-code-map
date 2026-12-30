@@ -1,0 +1,120 @@
+{
+  "type": "flow",
+  "title": "设计图从提交到自动打开",
+  "summary": "一次 show_code_map 调用如何完成校验、保存、写文档，并在右侧被自动打开。",
+  "nodes": [
+    {
+      "id": "assistant",
+      "label": "模型提交图数据",
+      "kind": "entry",
+      "detail": "按用户问题选图种，读代码后填写节点与关系。",
+      "symbol": "show_code_map"
+    },
+    {
+      "id": "validate",
+      "label": "校验并解析源码",
+      "kind": "step",
+      "detail": "核对路径、行号、symbol，把有源码的元素标成已关联。",
+      "source": {
+        "path": "lib/core.js",
+        "symbol": "buildMap"
+      }
+    },
+    {
+      "id": "save",
+      "label": "保存会话版本",
+      "kind": "step",
+      "detail": "写入会话存储，并把新图设为当前版本。",
+      "file": "lib/index.js",
+      "symbol": "apply"
+    },
+    {
+      "id": "doc",
+      "label": "写 Markdown 与 JSON",
+      "kind": "step",
+      "detail": "所有图都写到 docs/code-map/，随 Git 提交。",
+      "file": "lib/index.js",
+      "symbol": "renderDesignMarkdown"
+    },
+    {
+      "id": "client",
+      "label": "右侧自动打开",
+      "kind": "step",
+      "detail": "前端轮询到 activeId 变化后打开页签并绘制。",
+      "source": {
+        "path": "lib/client.js",
+        "symbol": "MapPanel"
+      }
+    },
+    {
+      "id": "ok",
+      "label": "校验通过？",
+      "kind": "decision",
+      "detail": "失败时把逐条问题返回给模型修正。"
+    },
+    {
+      "id": "fix",
+      "label": "返回问题让模型修正",
+      "kind": "async",
+      "detail": "不写入历史，也不打开新页签。"
+    },
+    {
+      "id": "done",
+      "label": "可点击的设计图",
+      "kind": "end",
+      "detail": "元素可点开详情、看代码片段并跳到真实源码。"
+    },
+    {
+      "id": "fail",
+      "label": "展示校验错误",
+      "kind": "external",
+      "detail": "错误出现在工具返回里，模型据此重试。"
+    }
+  ],
+  "edges": [
+    {
+      "from": "assistant",
+      "to": "validate",
+      "label": "工具调用"
+    },
+    {
+      "from": "validate",
+      "to": "ok"
+    },
+    {
+      "from": "ok",
+      "to": "save",
+      "label": "通过"
+    },
+    {
+      "from": "ok",
+      "to": "fix",
+      "label": "有问题",
+      "kind": "error"
+    },
+    {
+      "from": "fix",
+      "to": "fail",
+      "kind": "error"
+    },
+    {
+      "from": "save",
+      "to": "doc",
+      "label": "同时"
+    },
+    {
+      "from": "save",
+      "to": "client",
+      "kind": "async",
+      "label": "状态更新"
+    },
+    {
+      "from": "doc",
+      "to": "done"
+    },
+    {
+      "from": "client",
+      "to": "done"
+    }
+  ]
+}

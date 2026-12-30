@@ -1,0 +1,258 @@
+{
+  "type": "class",
+  "title": "设计图核心对象模型",
+  "summary": "一张图文档由哪些对象组成，以及布局引擎和渲染视图如何围绕它协作。",
+  "nodes": [
+    {
+      "id": "doc",
+      "label": "DiagramDocument",
+      "kind": "class",
+      "stereotype": "Aggregate Root",
+      "detail": "一张设计图的完整快照：元素、关系、分组、时序片段与元信息。",
+      "file": "lib/core.js",
+      "members": [
+        {
+          "kind": "field",
+          "name": "id",
+          "type": "string",
+          "visibility": "-"
+        },
+        {
+          "kind": "field",
+          "name": "type",
+          "type": "DiagramType",
+          "visibility": "-"
+        },
+        {
+          "kind": "field",
+          "name": "nodes",
+          "type": "DiagramNode[]",
+          "visibility": "-"
+        },
+        {
+          "kind": "field",
+          "name": "edges",
+          "type": "DiagramEdge[]",
+          "visibility": "-"
+        },
+        {
+          "kind": "method",
+          "name": "publicMap",
+          "signature": "toPublic(drift): PublicMap",
+          "visibility": "+"
+        }
+      ],
+      "spec": [
+        "旧版本地图读取时自动迁移；不保留 mode 字段。"
+      ]
+    },
+    {
+      "id": "node",
+      "label": "DiagramNode",
+      "kind": "class",
+      "detail": "元素是九类图共用的结构；源码位置可选，细节字段按图种使用。",
+      "source": {
+        "path": "lib/client.js",
+        "symbol": "nodeSize"
+      },
+      "members": [
+        {
+          "kind": "field",
+          "name": "id",
+          "type": "string",
+          "visibility": "-"
+        },
+        {
+          "kind": "field",
+          "name": "label",
+          "type": "string",
+          "visibility": "-"
+        },
+        {
+          "kind": "field",
+          "name": "kind",
+          "type": "NodeKind",
+          "visibility": "-"
+        },
+        {
+          "kind": "field",
+          "name": "source",
+          "type": "SourceRef | null",
+          "visibility": "-"
+        },
+        {
+          "kind": "field",
+          "name": "members",
+          "type": "Member[]",
+          "visibility": "-"
+        },
+        {
+          "kind": "method",
+          "name": "nodeSize",
+          "signature": "nodeSize(type, node): Size",
+          "visibility": "+"
+        }
+      ]
+    },
+    {
+      "id": "source",
+      "label": "SourceReference",
+      "kind": "class",
+      "detail": "对真实源码位置的引用；文件哈希用于检测地图是否过期。",
+      "file": "lib/core.js",
+      "members": [
+        {
+          "kind": "field",
+          "name": "path",
+          "type": "string",
+          "visibility": "-"
+        },
+        {
+          "kind": "field",
+          "name": "symbol",
+          "type": "string | null",
+          "visibility": "-"
+        },
+        {
+          "kind": "field",
+          "name": "startLine",
+          "type": "number | null",
+          "visibility": "-"
+        },
+        {
+          "kind": "field",
+          "name": "endLine",
+          "type": "number | null",
+          "visibility": "-"
+        },
+        {
+          "kind": "field",
+          "name": "fileHash",
+          "type": "sha1",
+          "visibility": "-"
+        }
+      ]
+    },
+    {
+      "id": "engine",
+      "label": "LayoutEngine",
+      "kind": "interface",
+      "stereotype": "interface",
+      "detail": "统一输入图文档，输出元素位置、连线路由和分组边界。",
+      "source": {
+        "path": "lib/client.js",
+        "symbol": "layoutFor"
+      },
+      "members": [
+        {
+          "kind": "method",
+          "name": "layoutGraph",
+          "signature": "layoutGraph(map, overrides): GraphLayout",
+          "visibility": "+"
+        },
+        {
+          "kind": "method",
+          "name": "layoutSequence",
+          "signature": "layoutSequence(map, overrides): SequenceLayout",
+          "visibility": "+"
+        }
+      ]
+    },
+    {
+      "id": "graph",
+      "label": "GraphLayout",
+      "kind": "class",
+      "detail": "八种图共用分层布局：动态尺寸、重心排序、左右通道和分组盒子。",
+      "source": {
+        "path": "lib/client.js",
+        "symbol": "layoutGraph"
+      },
+      "members": [
+        {
+          "kind": "field",
+          "name": "width",
+          "type": "number",
+          "visibility": "-"
+        },
+        {
+          "kind": "field",
+          "name": "height",
+          "type": "number",
+          "visibility": "-"
+        },
+        {
+          "kind": "method",
+          "name": "routeEdges",
+          "signature": "routeEdges(nodes, edges): RoutedEdge[]",
+          "visibility": "-"
+        }
+      ]
+    },
+    {
+      "id": "sequence",
+      "label": "SequenceLayout",
+      "kind": "class",
+      "detail": "时序图专用布局：生命线、按 order 排序的消息、激活条和片段框。",
+      "source": {
+        "path": "lib/client.js",
+        "symbol": "layoutSequence"
+      },
+      "members": [
+        {
+          "kind": "field",
+          "name": "bars",
+          "type": "ActivationBar[]",
+          "visibility": "-"
+        },
+        {
+          "kind": "field",
+          "name": "fragments",
+          "type": "PlacedFragment[]",
+          "visibility": "-"
+        },
+        {
+          "kind": "method",
+          "name": "orderMessages",
+          "signature": "orderMessages(edges): Message[]",
+          "visibility": "-"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "doc",
+      "to": "node",
+      "relation": "composition",
+      "label": "包含 1..*",
+      "fromCardinality": "1",
+      "toCardinality": "1..*"
+    },
+    {
+      "from": "node",
+      "to": "source",
+      "relation": "aggregation",
+      "label": "可选定位",
+      "fromCardinality": "0..*",
+      "toCardinality": "0..1"
+    },
+    {
+      "from": "graph",
+      "to": "engine",
+      "relation": "implementation",
+      "label": "实现"
+    },
+    {
+      "from": "sequence",
+      "to": "engine",
+      "relation": "implementation",
+      "label": "实现"
+    },
+    {
+      "from": "engine",
+      "to": "node",
+      "relation": "dependency",
+      "label": "读取元素尺寸"
+    }
+  ]
+}

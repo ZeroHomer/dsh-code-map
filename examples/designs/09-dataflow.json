@@ -1,0 +1,110 @@
+{
+  "type": "dataflow",
+  "title": "从对话到设计文档的数据流",
+  "summary": "一次设计图请求里，数据和校验结果如何流经模型、宿主、核心与磁盘。",
+  "nodes": [
+    {
+      "id": "dev",
+      "label": "开发者",
+      "kind": "external",
+      "detail": "用自然语言提出读代码或设计需求。"
+    },
+    {
+      "id": "code",
+      "label": "代码库",
+      "kind": "external",
+      "detail": "真实源码与文件哈希，是已关联状态的证据。"
+    },
+    {
+      "id": "ai",
+      "label": "AI 读代码与选图种",
+      "kind": "process",
+      "detail": "读取相关文件，决定 type 与元素细节；缺失源码的元素保持未关联。",
+      "responsibility": "把问题翻译成设计图输入"
+    },
+    {
+      "id": "validate",
+      "label": "校验与源码定位",
+      "kind": "process",
+      "detail": "buildMap 检查路径、行号、符号与规模，生成带 fileHash 的地图。",
+      "source": {
+        "path": "lib/core.js",
+        "symbol": "buildMap"
+      }
+    },
+    {
+      "id": "session",
+      "label": "会话地图快照",
+      "kind": "datastore",
+      "detail": "每个会话最近 N 张地图，activeMapId 指向当前版本。"
+    },
+    {
+      "id": "export",
+      "label": "导出 Mermaid 与说明",
+      "kind": "process",
+      "detail": "renderDesignMarkdown 生成对应图种的 Mermaid 图和细节列表。",
+      "file": "lib/core.js",
+      "symbol": "renderDesignMarkdown"
+    },
+    {
+      "id": "docs",
+      "label": "docs/code-map",
+      "kind": "datastore",
+      "detail": "可提交的 Markdown 与 JSON 设计文档。"
+    },
+    {
+      "id": "ui",
+      "label": "右侧交互设计图",
+      "kind": "external",
+      "detail": "布局引擎把公开地图画成可点击的图，并按需读取源码片段。",
+      "source": {
+        "path": "lib/client.js",
+        "symbol": "layoutFor"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "dev",
+      "to": "ai",
+      "label": "需求 / 追问"
+    },
+    {
+      "from": "code",
+      "to": "ai",
+      "label": "源码片段",
+      "detail": "AI 通过自己的读文件工具读取，不经过插件。"
+    },
+    {
+      "from": "ai",
+      "to": "validate",
+      "label": "图数据 + source"
+    },
+    {
+      "from": "validate",
+      "to": "session",
+      "label": "MapRecord"
+    },
+    {
+      "from": "validate",
+      "to": "export",
+      "label": "已核对的地图"
+    },
+    {
+      "from": "export",
+      "to": "docs",
+      "label": "Markdown + JSON"
+    },
+    {
+      "from": "session",
+      "to": "ui",
+      "label": "publicMap + drift"
+    },
+    {
+      "from": "ui",
+      "to": "code",
+      "label": "源码片段请求 / 只读",
+      "detail": "GET /file?sessionId=&mapId=&path="
+    }
+  ]
+}

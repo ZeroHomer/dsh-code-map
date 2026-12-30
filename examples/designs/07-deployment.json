@@ -1,0 +1,116 @@
+{
+  "type": "deployment",
+  "title": "本地 DSH Desktop 部署",
+  "summary": "插件文件、DSH 进程、浏览器渲染层和磁盘数据在开发机上的分布与通信。",
+  "nodes": [
+    {
+      "id": "machine",
+      "label": "开发机",
+      "kind": "node",
+      "detail": "本地 Windows / macOS / Linux 工作站。",
+      "technology": "个人电脑",
+      "group": "local"
+    },
+    {
+      "id": "desktop",
+      "label": "DSH Desktop",
+      "kind": "container",
+      "detail": "Electron 应用，承载主进程与 Web 渲染层。",
+      "technology": "Electron",
+      "group": "local"
+    },
+    {
+      "id": "process",
+      "label": "DSH Node 进程",
+      "kind": "service",
+      "detail": "加载插件 bundle，执行工具和 REST 路由。",
+      "technology": "Node.js",
+      "group": "local"
+    },
+    {
+      "id": "plugin",
+      "label": "dsh-code-map",
+      "kind": "artifact",
+      "detail": "本地目录链接到 profile 的插件包。",
+      "source": {
+        "path": "package.json",
+        "startLine": 1,
+        "endLine": 15
+      },
+      "group": "local"
+    },
+    {
+      "id": "ui",
+      "label": "Web 渲染层",
+      "kind": "component",
+      "detail": "右侧栏设计图页签与源码页签。",
+      "technology": "React（宿主注入）",
+      "group": "local"
+    },
+    {
+      "id": "home",
+      "label": "DSH_HOME",
+      "kind": "database",
+      "detail": "会话地图 JSON：code-map/sessions/<sessionId>.json。",
+      "technology": "文件系统",
+      "group": "local"
+    },
+    {
+      "id": "workspace",
+      "label": "工作区 docs",
+      "kind": "database",
+      "detail": "docs/code-map/ 下的 Markdown 与 JSON 设计文档。",
+      "technology": "Git 工作区",
+      "group": "local"
+    }
+  ],
+  "groups": [
+    {
+      "id": "local",
+      "label": "本地开发机",
+      "kind": "environment",
+      "description": "所有进程和文件都在这台机器上。"
+    }
+  ],
+  "edges": [
+    {
+      "from": "machine",
+      "to": "desktop",
+      "label": "启动"
+    },
+    {
+      "from": "desktop",
+      "to": "process",
+      "label": "主进程",
+      "detail": "Electron main 监听应用生命周期。"
+    },
+    {
+      "from": "process",
+      "to": "plugin",
+      "label": "动态加载",
+      "detail": "profile 的 cordis.patch.yml 配置行。"
+    },
+    {
+      "from": "desktop",
+      "to": "ui",
+      "label": "渲染页面",
+      "detail": "窗口打开 http://127.0.0.1 的回环 Web GUI。"
+    },
+    {
+      "from": "ui",
+      "to": "process",
+      "label": "loopback REST",
+      "detail": "GET /api/dsh-code-map/state 与 /file"
+    },
+    {
+      "from": "plugin",
+      "to": "home",
+      "label": "读写会话"
+    },
+    {
+      "from": "plugin",
+      "to": "workspace",
+      "label": "写设计文档"
+    }
+  ]
+}

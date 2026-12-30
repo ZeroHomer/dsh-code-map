@@ -1,0 +1,163 @@
+{
+  "type": "sequence",
+  "title": "show_code_map 生成与打开时序",
+  "summary": "模型、宿主与核心模型如何协作完成一次设计图的校验、落盘、写文档和异步打开。",
+  "nodes": [
+    {
+      "id": "user",
+      "label": "用户",
+      "kind": "actor",
+      "stereotype": "Developer"
+    },
+    {
+      "id": "ai",
+      "label": "AI 助手",
+      "kind": "participant"
+    },
+    {
+      "id": "host",
+      "label": "插件宿主",
+      "kind": "service",
+      "source": {
+        "path": "lib/index.js",
+        "symbol": "apply"
+      }
+    },
+    {
+      "id": "core",
+      "label": "核心模型",
+      "kind": "service",
+      "source": {
+        "path": "lib/core.js",
+        "symbol": "buildMap"
+      }
+    },
+    {
+      "id": "store",
+      "label": "会话存储",
+      "kind": "store",
+      "source": {
+        "path": "lib/index.js",
+        "symbol": "saveStore"
+      }
+    },
+    {
+      "id": "client",
+      "label": "右侧面板",
+      "kind": "participant",
+      "source": {
+        "path": "lib/client.js",
+        "symbol": "refresh"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "m1",
+      "from": "user",
+      "to": "ai",
+      "label": "用自然语言提需求",
+      "order": 1,
+      "kind": "sync"
+    },
+    {
+      "id": "m2",
+      "from": "ai",
+      "to": "ai",
+      "label": "读代码并选择图种",
+      "order": 2,
+      "kind": "sync"
+    },
+    {
+      "id": "m3",
+      "from": "ai",
+      "to": "host",
+      "label": "show_code_map",
+      "params": "type, title, nodes, edges",
+      "order": 3,
+      "kind": "sync"
+    },
+    {
+      "id": "m4",
+      "from": "host",
+      "to": "core",
+      "label": "buildMap",
+      "params": "args, cwd, limits",
+      "order": 4,
+      "kind": "sync"
+    },
+    {
+      "id": "m5",
+      "from": "core",
+      "to": "host",
+      "label": "map + counts",
+      "order": 5,
+      "kind": "reply"
+    },
+    {
+      "id": "m6",
+      "from": "host",
+      "to": "store",
+      "label": "saveStore",
+      "params": "session",
+      "order": 6,
+      "kind": "sync"
+    },
+    {
+      "id": "m7",
+      "from": "host",
+      "to": "host",
+      "label": "renderDesignMarkdown",
+      "params": "map",
+      "order": 7,
+      "kind": "sync"
+    },
+    {
+      "id": "m8",
+      "from": "host",
+      "to": "client",
+      "label": "状态更新",
+      "params": "activeId",
+      "order": 8,
+      "kind": "async"
+    },
+    {
+      "id": "m9",
+      "from": "client",
+      "to": "client",
+      "label": "refresh + layoutFor",
+      "order": 9,
+      "kind": "sync"
+    },
+    {
+      "id": "m10",
+      "from": "host",
+      "to": "ai",
+      "label": "mapId + 统计摘要",
+      "order": 10,
+      "kind": "reply"
+    },
+    {
+      "id": "m11",
+      "from": "ai",
+      "to": "user",
+      "label": "一两句话说明怎么读",
+      "order": 11,
+      "kind": "reply"
+    }
+  ],
+  "fragments": [
+    {
+      "kind": "alt",
+      "label": "校验通过",
+      "fromMessage": "m3",
+      "toMessage": "m7"
+    },
+    {
+      "kind": "opt",
+      "label": "有新版本",
+      "fromMessage": "m8",
+      "toMessage": "m9"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Code map",
-    "description": "Ask how a feature is implemented and get a clickable flow map in the right sidebar. Every node is validated against real source positions; clicking a node opens the file at the highlighted lines. Maps flag themselves as stale when the source changes.",
+    "title": "Design map",
+    "description": "Turns code or a software design into interactive diagram files in your workspace: class, sequence, state, ER, component/architecture, deployment, use-case, data-flow and flow diagrams. Each diagram is a .dshmap.json file under docs/code-map/; open many as file tabs and they refresh live when files or source change. Each diagram can be redrawn manually or automatically by AI, and AI failures keep the previous version.",
     "detail": "docs/DETAIL.md"
   }
 }

@@ -1,0 +1,86 @@
+{
+  "type": "state",
+  "title": "会话地图版本的生命周期",
+  "summary": "一张设计图从首次保存、成为当前版本，到源码变动或出现新版本后的状态迁移。",
+  "nodes": [
+    {
+      "id": "init",
+      "label": "起始",
+      "kind": "initial"
+    },
+    {
+      "id": "draft",
+      "label": "已保存草稿",
+      "kind": "state",
+      "detail": "地图已入库，但还没有成为当前展示版本。",
+      "entry": "记录 createdAt / fileHash"
+    },
+    {
+      "id": "active",
+      "label": "当前版本",
+      "kind": "state",
+      "detail": "右侧默认展示的版本，activeMapId 指向它。",
+      "entry": "右栏自动打开",
+      "exit": "保存手动拖拽位置用于恢复"
+    },
+    {
+      "id": "stale",
+      "label": "源码已变动",
+      "kind": "state",
+      "detail": "至少一个关联文件的哈希与生成时不同。",
+      "entry": "标出已变动元素并显示提示条"
+    },
+    {
+      "id": "old",
+      "label": "历史版本",
+      "kind": "state",
+      "detail": "仍可通过历史菜单回看，但不再是当前版本。"
+    },
+    {
+      "id": "end",
+      "label": "已清理",
+      "kind": "final"
+    }
+  ],
+  "edges": [
+    {
+      "from": "init",
+      "to": "draft",
+      "label": "首次提交"
+    },
+    {
+      "from": "draft",
+      "to": "active",
+      "label": "设为当前"
+    },
+    {
+      "from": "active",
+      "to": "stale",
+      "label": "文件修改",
+      "guard": "hash 不同",
+      "action": "markStale()"
+    },
+    {
+      "from": "stale",
+      "to": "active",
+      "label": "重新生成",
+      "guard": "重新校验通过"
+    },
+    {
+      "from": "active",
+      "to": "old",
+      "label": "生成新版本"
+    },
+    {
+      "from": "stale",
+      "to": "old",
+      "label": "生成新版本"
+    },
+    {
+      "from": "old",
+      "to": "end",
+      "label": "超过 maxHistory",
+      "guard": "长度 > 10"
+    }
+  ]
+}

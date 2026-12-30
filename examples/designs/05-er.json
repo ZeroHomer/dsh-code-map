@@ -1,0 +1,265 @@
+{
+  "type": "er",
+  "title": "会话存储的建议关系模型",
+  "summary": "把当前整包 JSON 快照拆成可查询表结构时的实体、列与基数设计。",
+  "nodes": [
+    {
+      "id": "session",
+      "label": "cm_session",
+      "kind": "entity",
+      "detail": "一个对话会话对应一份地图历史。",
+      "members": [
+        {
+          "kind": "column",
+          "name": "session_id",
+          "type": "varchar",
+          "pk": true
+        },
+        {
+          "kind": "column",
+          "name": "active_map_id",
+          "type": "varchar",
+          "nullable": true,
+          "note": "当前展示的地图"
+        },
+        {
+          "kind": "column",
+          "name": "updated_at",
+          "type": "timestamptz"
+        }
+      ]
+    },
+    {
+      "id": "diagram",
+      "label": "cm_diagram",
+      "kind": "entity",
+      "detail": "一张设计图的持久化记录。",
+      "members": [
+        {
+          "kind": "column",
+          "name": "id",
+          "type": "varchar",
+          "pk": true
+        },
+        {
+          "kind": "column",
+          "name": "session_id",
+          "type": "varchar",
+          "fk": true
+        },
+        {
+          "kind": "column",
+          "name": "type",
+          "type": "varchar",
+          "note": "九种图种之一"
+        },
+        {
+          "kind": "column",
+          "name": "title",
+          "type": "varchar"
+        },
+        {
+          "kind": "column",
+          "name": "summary",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "kind": "column",
+          "name": "cwd",
+          "type": "text"
+        },
+        {
+          "kind": "column",
+          "name": "created_at",
+          "type": "timestamptz"
+        }
+      ]
+    },
+    {
+      "id": "node",
+      "label": "cm_node",
+      "kind": "entity",
+      "detail": "地图元素，带可选源码定位与类型化细节。",
+      "members": [
+        {
+          "kind": "column",
+          "name": "diagram_id",
+          "type": "varchar",
+          "pk": true,
+          "fk": true
+        },
+        {
+          "kind": "column",
+          "name": "node_key",
+          "type": "varchar",
+          "pk": true
+        },
+        {
+          "kind": "column",
+          "name": "label",
+          "type": "varchar"
+        },
+        {
+          "kind": "column",
+          "name": "kind",
+          "type": "varchar"
+        },
+        {
+          "kind": "column",
+          "name": "status",
+          "type": "varchar",
+          "note": "verified / file / unlinked"
+        },
+        {
+          "kind": "column",
+          "name": "source_path",
+          "type": "text",
+          "nullable": true
+        },
+        {
+          "kind": "column",
+          "name": "source_symbol",
+          "type": "varchar",
+          "nullable": true
+        },
+        {
+          "kind": "column",
+          "name": "start_line",
+          "type": "int",
+          "nullable": true
+        },
+        {
+          "kind": "column",
+          "name": "end_line",
+          "type": "int",
+          "nullable": true
+        },
+        {
+          "kind": "column",
+          "name": "payload",
+          "type": "jsonb",
+          "note": "members / spec / technology 等"
+        }
+      ]
+    },
+    {
+      "id": "edge",
+      "label": "cm_edge",
+      "kind": "entity",
+      "detail": "元素之间的关系、迁移或消息。",
+      "members": [
+        {
+          "kind": "column",
+          "name": "diagram_id",
+          "type": "varchar",
+          "pk": true,
+          "fk": true
+        },
+        {
+          "kind": "column",
+          "name": "edge_key",
+          "type": "varchar",
+          "pk": true
+        },
+        {
+          "kind": "column",
+          "name": "from_node",
+          "type": "varchar",
+          "fk": true
+        },
+        {
+          "kind": "column",
+          "name": "to_node",
+          "type": "varchar",
+          "fk": true
+        },
+        {
+          "kind": "column",
+          "name": "kind",
+          "type": "varchar"
+        },
+        {
+          "kind": "column",
+          "name": "relation",
+          "type": "varchar",
+          "nullable": true
+        },
+        {
+          "kind": "column",
+          "name": "payload",
+          "type": "jsonb",
+          "note": "params / guard / cardinality 等"
+        }
+      ]
+    },
+    {
+      "id": "group",
+      "label": "cm_group",
+      "kind": "entity",
+      "detail": "系统边界、层或环境分组，可嵌套。",
+      "members": [
+        {
+          "kind": "column",
+          "name": "diagram_id",
+          "type": "varchar",
+          "pk": true,
+          "fk": true
+        },
+        {
+          "kind": "column",
+          "name": "group_key",
+          "type": "varchar",
+          "pk": true
+        },
+        {
+          "kind": "column",
+          "name": "parent_key",
+          "type": "varchar",
+          "fk": true,
+          "nullable": true
+        },
+        {
+          "kind": "column",
+          "name": "kind",
+          "type": "varchar"
+        },
+        {
+          "kind": "column",
+          "name": "label",
+          "type": "varchar"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "session",
+      "to": "diagram",
+      "label": "拥有",
+      "fromCardinality": "1",
+      "toCardinality": "0..*"
+    },
+    {
+      "from": "diagram",
+      "to": "node",
+      "label": "包含元素",
+      "fromCardinality": "1",
+      "toCardinality": "1..*"
+    },
+    {
+      "from": "diagram",
+      "to": "edge",
+      "label": "包含关系",
+      "fromCardinality": "1",
+      "toCardinality": "0..*"
+    },
+    {
+      "from": "diagram",
+      "to": "group",
+      "label": "包含分组",
+      "fromCardinality": "1",
+      "toCardinality": "0..*"
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 {
   "name": "dsh-code-map",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "代码地图：在对话里问「XXX 功能是怎么实现的」，AI 把流程画成右侧可点击的图；每个节点都核对过真实源码位置，点节点直接打开对应文件并定位到行；源码改动后会提示地图过期。",
+  "description": "软件设计图：把代码实现或软件设计方案画成工作区里的交互式图文件（docs/code-map/*.dshmap.json）。一张图一个文件，可在文件页同时打开多张，文件与源码变化实时刷新；支持手动/自动 AI 重画、源码定位与代码片段。",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -17,6 +17,7 @@
     "cordis.patch.yml",
     "locale/*.json",
     "docs",
+    "examples",
     "icon.svg",
     "README.md"
   ],
@@ -28,6 +29,7 @@
       "platform": "web",
       "immediately": true,
       "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-documentpreview",
         "@deepseek-ai/dsh-client-ui-sidebar-right",
         "@deepseek-ai/dsh-client-ui-conversation"
       ]
@@ -37,7 +39,8 @@
     "dsh": ">=0.3.0-alpha.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "examples": "node scripts/export-examples.mjs"
   },
   "license": "Apache-2.0"
 }
